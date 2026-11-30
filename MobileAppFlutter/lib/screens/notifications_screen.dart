@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/notification_record.dart';
 import '../models/sensor_reading.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_widgets.dart';
@@ -15,8 +16,6 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  bool _readAll = false;
-
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<bool>(
@@ -25,60 +24,136 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         title: 'Notification',
         trailing: enabled
             ? TextButton(
-                onPressed: () => setState(() => _readAll = true),
-                child: Text(
-                  _readAll ? 'All Read' : 'Read All (2)',
-                  style: const TextStyle(color: AppColors.accent, fontSize: 12),
+                onPressed: NotificationCenter.instance.markAllRead,
+                child: ValueListenableBuilder<List<NotificationRecord>>(
+                  valueListenable: NotificationCenter.instance.records,
+                  builder: (context, records, _) {
+                    final unreadCount = records
+                        .where(
+                          (record) =>
+                              record.folder == NotificationFolder.inbox &&
+                              record.unread,
+                        )
+                        .length;
+                    return Text(
+                      unreadCount == 0 ? 'All Read' : 'Read All ($unreadCount)',
+                      style: const TextStyle(
+                        color: AppColors.accent,
+                        fontSize: 12,
+                      ),
+                    );
+                  },
                 ),
               )
             : null,
         children: enabled
             ? [
-                NotificationTile(
-                  icon: Icons.error_outline_rounded,
-                  title: 'pH Level Alert',
-                  description: 'Pre-filtration pH reached 9.8, above the reference range.',
-                  date: '27/10/26, 9:10 am',
-                  color: AppColors.danger,
-                  unread: !_readAll,
-                  onTap: () => pushPage(context, const PHAlertDetailsScreen()),
-                ),
-                const Divider(height: 1, indent: 66),
-                NotificationTile(
-                  icon: Icons.error_outline_rounded,
-                  title: 'Turbidity Level Alert',
-                  description: 'Post-filtration turbidity reached 4.2 NTU, exceeding the 1.0 NTU target.',
-                  date: '26/10/26, 3:45 pm',
-                  color: AppColors.danger,
-                  unread: false,
-                  onTap: () => pushPage(
-                    context,
-                    SensorDetailScreen(sensor: sampleSensorReadings[2]),
-                  ),
-                ),
-                const Divider(height: 1, indent: 66),
-                NotificationTile(
-                  icon: Icons.error_outline_rounded,
-                  title: 'Flow Rate Notice',
-                  description: 'Intake flow dropped to 12 L/min, below the expected 20 L/min minimum.',
-                  date: '24/10/26, 8:05 am',
-                  color: AppColors.warning,
-                  unread: false,
-                  onTap: () => pushPage(
-                    context,
-                    SensorDetailScreen(sensor: sampleSensorReadings[4]),
-                  ),
-                ),
-                const Divider(height: 1, indent: 66),
-                NotificationTile(
-                  icon: Icons.build_outlined,
-                  title: 'Maintenance Alert',
-                  description: 'Review the filter media and record any replacement work.',
-                  date: '24/10/26, 8:05 am',
-                  color: AppColors.accent,
-                  unread: false,
-                  onTap: () =>
-                      pushPage(context, const MaintenanceHistoryScreen()),
+                ValueListenableBuilder<List<NotificationRecord>>(
+                  valueListenable: NotificationCenter.instance.records,
+                  builder: (context, allRecords, _) {
+                    final records = allRecords
+                        .where(
+                          (record) => record.folder == NotificationFolder.inbox,
+                        )
+                        .toList();
+                    if (records.isEmpty) {
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 64),
+                        child: Center(
+                          child: Text(
+                            'No notifications.',
+                            style: TextStyle(color: AppColors.muted),
+                          ),
+                        ),
+                      );
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (
+                          var index = 0;
+                          index < records.length;
+                          index++
+                        ) ...[
+                          if (index == 0 ||
+                              records[index].today !=
+                                  records[index - 1].today) ...[
+                            if (index > 0) const SizedBox(height: 8),
+                            Text(
+                              records[index].today ? 'Today' : 'Earlier',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Dismissible(
+                              key: ValueKey(records[index].id),
+                              direction: DismissDirection.horizontal,
+                              background: const _SwipeActionBackground(
+                                icon: Icons.archive_outlined,
+                                label: 'Archive',
+                                alignment: Alignment.centerLeft,
+                              ),
+                              secondaryBackground: const _SwipeActionBackground(
+                                icon: Icons.delete_outline_rounded,
+                                label: 'Delete',
+                                alignment: Alignment.centerRight,
+                                destructive: true,
+                              ),
+                              onDismissed: (direction) {
+                                final record = records[index];
+                                final folder =
+                                    direction == DismissDirection.startToEnd
+                                    ? NotificationFolder.archived
+                                    : NotificationFolder.deleted;
+                                NotificationCenter.instance.move(
+                                  record.id,
+                                  folder,
+                                );
+                                ScaffoldMessenger.of(context)
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        folder == NotificationFolder.archived
+                                            ? 'Notification archived.'
+                                            : 'Notification moved to Recently Deleted.',
+                                      ),
+                                      action: SnackBarAction(
+                                        label: 'Undo',
+                                        onPressed: () =>
+                                            NotificationCenter.instance.move(
+                                              record.id,
+                                              NotificationFolder.inbox,
+                                            ),
+                                      ),
+                                    ),
+                                  );
+                              },
+                              child: NotificationTile(
+                                icon: records[index].icon,
+                                title: records[index].title,
+                                description: records[index].description,
+                                date: records[index].date,
+                                color: records[index].color,
+                                unread: records[index].unread,
+                                onTap: () {
+                                  NotificationCenter.instance.markRead(
+                                    records[index].id,
+                                  );
+                                  _openNotification(context, records[index]);
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    );
+                  },
                 ),
               ]
             : [
@@ -90,6 +165,157 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ),
               ],
       ),
+    );
+  }
+}
+
+void _openNotification(BuildContext context, NotificationRecord record) {
+  switch (record.destination) {
+    case NotificationDestination.ph:
+      pushPage(context, const PHAlertDetailsScreen());
+    case NotificationDestination.turbidity:
+      pushPage(context, SensorDetailScreen(sensor: sampleSensorReadings[2]));
+    case NotificationDestination.flow:
+      pushPage(context, SensorDetailScreen(sensor: sampleSensorReadings[4]));
+    case NotificationDestination.maintenance:
+      pushPage(context, const MaintenanceHistoryScreen());
+  }
+}
+
+class _SwipeActionBackground extends StatelessWidget {
+  const _SwipeActionBackground({
+    required this.icon,
+    required this.label,
+    required this.alignment,
+    this.destructive = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final Alignment alignment;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    alignment: alignment,
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    decoration: BoxDecoration(
+      color: destructive ? AppColors.danger : AppColors.accent,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: AppColors.header),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: TextStyle(
+            color: AppColors.header,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class NotificationFolderScreen extends StatelessWidget {
+  const NotificationFolderScreen({super.key, required this.folder});
+
+  final NotificationFolder folder;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = folder == NotificationFolder.archived
+        ? 'Archived Records'
+        : 'Recently Deleted';
+    return DetailScaffold(
+      title: title,
+      children: [
+        ValueListenableBuilder<List<NotificationRecord>>(
+          valueListenable: NotificationCenter.instance.records,
+          builder: (context, _, _) {
+            final records = NotificationCenter.instance.inFolder(folder);
+            if (records.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.only(top: 64),
+                child: Center(
+                  child: Text(
+                    folder == NotificationFolder.archived
+                        ? 'No archived records.'
+                        : 'Recently deleted records will appear here.',
+                    style: TextStyle(color: AppColors.muted),
+                  ),
+                ),
+              );
+            }
+            return Column(
+              children: [
+                for (final record in records)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: surfaceCard(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  record.title,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Restore',
+                                onPressed: () => NotificationCenter.instance
+                                    .move(record.id, NotificationFolder.inbox),
+                                icon: const Icon(Icons.restore_rounded),
+                              ),
+                              if (folder == NotificationFolder.archived)
+                                IconButton(
+                                  tooltip: 'Delete',
+                                  onPressed: () =>
+                                      NotificationCenter.instance.move(
+                                        record.id,
+                                        NotificationFolder.deleted,
+                                      ),
+                                  icon: const Icon(Icons.delete_outline),
+                                )
+                              else
+                                IconButton(
+                                  tooltip: 'Delete permanently',
+                                  onPressed: () => NotificationCenter.instance
+                                      .permanentlyDelete(record.id),
+                                  icon: const Icon(
+                                    Icons.delete_forever_outlined,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          Text(
+                            record.date,
+                            style: TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(record.description),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }

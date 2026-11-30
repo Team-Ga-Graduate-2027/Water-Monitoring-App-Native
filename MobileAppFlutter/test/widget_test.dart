@@ -30,8 +30,8 @@ void main() {
 
     expect(find.text('Live Dashboard'), findsOneWidget);
     expect(find.text('Pre-filtration'), findsWidgets);
-    expect(find.text('September 24 • 10:37 am'), findsOneWidget);
-    expect(find.text('Battery Percentage:'), findsOneWidget);
+    expect(find.text('Last Updated: September 24 • 10:37 am'), findsOneWidget);
+    expect(find.text('Device Status'), findsOneWidget);
     expect(find.text('29.6 °C'), findsOneWidget);
     expect(find.text('2.1 NTU'), findsOneWidget);
     expect(find.text('118 ppm'), findsOneWidget);
@@ -41,12 +41,6 @@ void main() {
     await tester.ensureVisible(find.text('pH Level Monitoring'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('pH Level Monitoring'));
-    await tester.pumpAndSettle();
-    expect(find.text('Pre-filtration'), findsWidgets);
-    expect(find.text('Post-filtration'), findsWidgets);
-    await tester.ensureVisible(find.text('View details').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('View details').first);
     await tester.pumpAndSettle();
     expect(find.text('pH Level Chart'), findsOneWidget);
     await tester.pageBack();
@@ -96,9 +90,11 @@ void main() {
     await tester.tap(find.text('Filtration History'));
     await tester.pumpAndSettle();
     expect(find.text('Filtration #129'), findsOneWidget);
+    await tester.ensureVisible(find.text('Filtration #129'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Filtration #129'));
     await tester.pumpAndSettle();
-    expect(find.text('Monitoring Report'), findsOneWidget);
+    expect(find.text('Filtration Report Summary'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.pageBack();
@@ -111,15 +107,17 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
-    expect(find.text('Device Connection'), findsOneWidget);
+    expect(find.text('Information & Connection'), findsOneWidget);
     expect(
-      Theme.of(tester.element(find.text('Device Connection'))).brightness,
+      Theme.of(tester.element(find.text('Information & Connection')))
+          .brightness,
       Brightness.dark,
     );
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
     expect(
-      Theme.of(tester.element(find.text('Device Connection'))).brightness,
+      Theme.of(tester.element(find.text('Information & Connection')))
+          .brightness,
       Brightness.light,
     );
     await tester.tap(find.byType(Switch).last);
@@ -134,7 +132,8 @@ void main() {
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
     expect(
-      Theme.of(tester.element(find.text('Device Connection'))).brightness,
+      Theme.of(tester.element(find.text('Information & Connection')))
+          .brightness,
       Brightness.dark,
     );
   });

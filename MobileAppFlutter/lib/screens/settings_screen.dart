@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../models/notification_record.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/navigation_helpers.dart';
+import 'about_screen.dart';
+import 'device_information_screen.dart';
 import 'notifications_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -24,20 +27,13 @@ class SettingsScreen extends StatelessWidget {
                   'Manage your device connection and hardware details.',
               items: [
                 _SettingsOption(
-                  title: 'Device Connection',
-                  onTap: () => _showSettingsInfo(
-                    context,
-                    'Device Connection',
-                    'Connection status: Connected\nData status: Receiving\nLast sample: 2 min ago',
-                  ),
+                  title: 'Information & Connection',
+                  onTap: () =>
+                      pushPage(context, const DeviceInformationScreen()),
                 ),
                 _SettingsOption(
-                  title: 'Device Information',
-                  onTap: () => _showSettingsInfo(
-                    context,
-                    'Device Information',
-                    'Salin-Suri water-quality monitoring prototype. Sensor data shown in this build is sample data.',
-                  ),
+                  title: 'About Salin-Suri',
+                  onTap: () => pushPage(context, const AboutScreen()),
                 ),
               ],
             ),
@@ -75,34 +71,21 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 _SettingsOption(
-                  title: 'About Salin-Suri',
-                  onTap: () => _showSettingsInfo(
+                  title: 'Archived Records',
+                  onTap: () => pushPage(
                     context,
-                    'About Salin-Suri',
-                    'A water-quality monitoring interface for reviewing sensor readings and filtration trends.',
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 32),
-            _SettingsGroup(
-              title: 'Support',
-              description: 'Need help? Contact our team.',
-              items: [
-                _SettingsOption(
-                  title: 'Help Center',
-                  onTap: () => _showSettingsInfo(
-                    context,
-                    'Help Center',
-                    'Use the Filter guide to learn about each media layer, and open a sensor insight for readings and reference information.',
+                    const NotificationFolderScreen(
+                      folder: NotificationFolder.archived,
+                    ),
                   ),
                 ),
                 _SettingsOption(
-                  title: 'Contact Us',
-                  onTap: () => _showSettingsInfo(
+                  title: 'Recently Deleted',
+                  onTap: () => pushPage(
                     context,
-                    'Contact Us',
-                    'For support, contact the Salin-Suri project team through your project administrator.',
+                    const NotificationFolderScreen(
+                      folder: NotificationFolder.deleted,
+                    ),
                   ),
                 ),
               ],
@@ -170,22 +153,6 @@ class _SettingsOption extends StatelessWidget {
               Icon(Icons.chevron_right, color: AppColors.muted, size: 20),
         ],
       ),
-    ),
-  );
-}
-
-void _showSettingsInfo(BuildContext context, String title, String message) {
-  showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(title),
-      content: Text(message),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
-        ),
-      ],
     ),
   );
 }

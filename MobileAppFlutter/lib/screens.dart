@@ -1,4 +1,6 @@
 export 'screens/dashboard_shell.dart';
+export 'screens/about_screen.dart';
+export 'screens/device_information_screen.dart';
 export 'screens/filter_screen.dart';
 export 'screens/filter_history_screen.dart';
 export 'screens/history_screen.dart';

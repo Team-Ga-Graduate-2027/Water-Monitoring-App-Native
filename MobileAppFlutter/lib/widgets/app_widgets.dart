@@ -266,7 +266,7 @@ class PrimaryButton extends StatelessWidget {
   });
 
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -750,11 +750,13 @@ class NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.transparent,
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
+        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -765,11 +767,7 @@ class NotificationTile extends StatelessWidget {
                   color: AppColors.surfaceRaised,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.error_outline_rounded,
-                  color: color,
-                  size: 22,
-                ),
+                child: Icon(icon, color: color, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -781,7 +779,20 @@ class NotificationTile extends StatelessWidget {
                         Expanded(
                           child: Text(
                             title,
-                            style: const TextStyle(fontSize: 14),
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: unread
+                                  ? AppColors.foreground
+                                  : AppColors.muted,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          date,
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 10,
                           ),
                         ),
                         if (unread)
@@ -802,14 +813,6 @@ class NotificationTile extends StatelessWidget {
                         color: AppColors.foreground,
                         height: 1.4,
                         fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      date,
-                      style: TextStyle(
-                        color: AppColors.foreground,
-                        fontSize: 11,
                       ),
                     ),
                   ],

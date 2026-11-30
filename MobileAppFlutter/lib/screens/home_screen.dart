@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../models/device_connection.dart';
 import '../models/sensor_reading.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/navigation_helpers.dart';
 import 'history_screen.dart';
-import 'notifications_screen.dart';
 import 'sensor_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -22,6 +22,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sensors = [
+      sampleSensorReadings[4],
+      sampleSensorReadings[0],
+      sampleSensorReadings[1],
+      sampleSensorReadings[2],
+      sampleSensorReadings[3],
+    ];
     final readings = _postFiltration
         ? sampleSensorReadings
               .map((sensor) => sensor.copyWith(value: sensor.postValue))
@@ -29,9 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
         : sampleSensorReadings;
     return Column(
       children: [
-        AppHeader(
-          onNotifications: () => pushPage(context, const NotificationsScreen()),
-        ),
+        const AppHeader(),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 28),
@@ -55,10 +60,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   height: 136,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: readings.length,
+                    itemCount: sensors.length,
                     separatorBuilder: (_, _) => const SizedBox(width: 12),
                     itemBuilder: (context, index) {
-                      final sensor = readings[index];
+                      final sensor = sensors[index];
                       return SizedBox(
                         width: 143,
                         child: SensorCard(
@@ -75,8 +80,39 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 18),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Expanded(child: SectionTitle('Live Dashboard')),
+                    Container(
+                      width: 23,
+                      height: 23,
+                      margin: const EdgeInsets.only(top: 2),
+                      decoration: const BoxDecoration(
+                        color: AppColors.accent,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.sensors_rounded,
+                        color: Colors.white,
+                        size: 15,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SectionTitle('Live Dashboard'),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Last Updated: September 24 • 10:37 am',
+                            style: TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -87,90 +123,39 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 4),
                 surfaceCard(
                   padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-                  child: Column(
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Last Updated:',
-                                  style: TextStyle(
-                                    color: AppColors.foreground,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                SizedBox(height: 4),
-                                Text(
-                                  'September 24 • 10:37 am',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                      for (var index = 0; index < 4; index++) ...[
+                        if (index > 0)
+                          const SizedBox(
+                            height: 42,
+                            child: VerticalDivider(
+                              width: 1,
+                              color: Color(0xFF596060),
                             ),
                           ),
-                          const Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
+                        Expanded(
+                          child: Column(
                             children: [
                               Text(
-                                'Battery Percentage:',
-                                style: TextStyle(fontSize: 12),
+                                _homeMetricName(readings[index].name),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 11),
                               ),
-                              SizedBox(height: 4),
+                              const SizedBox(height: 8),
                               Text(
-                                '87%',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
+                                readings[index].value,
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Divider(height: 1, color: Color(0xFF485050)),
-                      ),
-                      Row(
-                        children: [
-                          for (var index = 0; index < 4; index++) ...[
-                            if (index > 0)
-                              const SizedBox(
-                                height: 42,
-                                child: VerticalDivider(
-                                  width: 1,
-                                  color: Color(0xFF596060),
-                                ),
-                              ),
-                            Expanded(
-                              child: Column(
-                                children: [
-                                  Text(
-                                    _homeMetricName(readings[index].name),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 11),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    readings[index].value,
-                                    maxLines: 1,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -184,10 +169,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Expanded(
-                      child: _StatusCard(
-                        title: 'Connected',
-                        subtitle: 'Device Status',
+                    ValueListenableBuilder<bool>(
+                      valueListenable: DeviceConnection.connected,
+                      builder: (context, connected, _) => Expanded(
+                        child: _StatusCard(
+                          title: connected ? 'Connected' : 'Disconnected',
+                          subtitle: 'Device Status',
+                          statusColor: connected
+                              ? AppColors.accent
+                              : AppColors.danger,
+                        ),
                       ),
                     ),
                   ],
@@ -195,58 +186,47 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 24),
                 const SectionTitle('Monitoring Insights'),
                 const SizedBox(height: 4),
-                _ExpandableInsightTile(
-                  icon: Icons.science_outlined,
+                _InsightTile(
                   title: 'pH Level Monitoring',
-                  subtitle: 'Monitor pH Level changes',
-                  sensor: sampleSensorReadings[1],
+                  subtitle: 'View detailed pH Level changes',
                   onOpen: () => pushPage(
                     context,
                     SensorDetailScreen(sensor: sampleSensorReadings[1]),
                   ),
                 ),
-                _ExpandableInsightTile(
-                  icon: Icons.thermostat_outlined,
+                _InsightTile(
                   title: 'Water Temperature Monitoring',
-                  subtitle: 'Monitor temperature changes',
-                  sensor: sampleSensorReadings[0],
+                  subtitle: 'View detailed temperature changes',
                   onOpen: () => pushPage(
                     context,
                     SensorDetailScreen(sensor: sampleSensorReadings[0]),
                   ),
                 ),
-                _ExpandableInsightTile(
-                  icon: Icons.water_outlined,
+                _InsightTile(
                   title: 'Turbidity Monitoring',
-                  subtitle: 'Monitor turbidity changes',
-                  sensor: sampleSensorReadings[2],
+                  subtitle: 'View detailed turbidity changes',
                   onOpen: () => pushPage(
                     context,
                     SensorDetailScreen(sensor: sampleSensorReadings[2]),
                   ),
                 ),
-                _ExpandableInsightTile(
-                  icon: Icons.bubble_chart_outlined,
+                _InsightTile(
                   title: 'TDS Monitoring',
-                  subtitle: 'Monitor dissolved solids changes',
-                  sensor: sampleSensorReadings[3],
+                  subtitle: 'View detailed TDS changes',
                   onOpen: () => pushPage(
                     context,
                     SensorDetailScreen(sensor: sampleSensorReadings[3]),
                   ),
                 ),
-                _ExpandableInsightTile(
-                  icon: Icons.waves_rounded,
+                _InsightTile(
                   title: 'Water Flow Monitoring',
-                  subtitle: 'Monitor flow rate changes',
-                  sensor: sampleSensorReadings[4],
+                  subtitle: 'View detailed water flow changes',
                   onOpen: () => pushPage(
                     context,
                     SensorDetailScreen(sensor: sampleSensorReadings[4]),
                   ),
                 ),
-                _ExpandableInsightTile(
-                  icon: Icons.show_chart_rounded,
+                _InsightTile(
                   title: 'Water quality history',
                   subtitle: 'Review historical readings and trends',
                   onOpen: () => pushPage(context, const HistoryScreen()),
@@ -262,19 +242,15 @@ class _HomeScreenState extends State<HomeScreen> {
   String _homeMetricName(String name) => name == 'pH level' ? 'pH level' : name;
 }
 
-class _ExpandableInsightTile extends StatelessWidget {
-  const _ExpandableInsightTile({
-    required this.icon,
+class _InsightTile extends StatelessWidget {
+  const _InsightTile({
     required this.title,
     required this.subtitle,
     required this.onOpen,
-    this.sensor,
   });
 
-  final IconData icon;
   final String title;
   final String subtitle;
-  final SensorReading? sensor;
   final VoidCallback onOpen;
 
   @override
@@ -284,61 +260,30 @@ class _ExpandableInsightTile extends StatelessWidget {
       child: Material(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        clipBehavior: Clip.antiAlias,
-        child: Theme(
-          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-          child: ExpansionTile(
-            tilePadding: const EdgeInsets.symmetric(horizontal: 12),
-            childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-            leading: Icon(icon, color: AppColors.accent, size: 21),
-            title: Text(title, style: const TextStyle(fontSize: 15)),
-            subtitle: Text(
-              subtitle,
-              style: TextStyle(color: AppColors.muted, fontSize: 11),
-            ),
-            iconColor: AppColors.accent,
-            collapsedIconColor: AppColors.foreground,
-            children: [
-              if (sensor case final reading?) ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: _InsightReading(
-                        label: 'Pre-filtration',
-                        value: reading.value,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: const TextStyle(fontSize: 15)),
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle,
+                        style: TextStyle(color: AppColors.muted, fontSize: 11),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _InsightReading(
-                        label: 'Post-filtration',
-                        value: reading.postValue,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-              ] else ...[
-                Text(
-                  'Review historical readings and compare filtration stages.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 12),
-                ),
-                const SizedBox(height: 8),
-              ],
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: onOpen,
-                  iconAlignment: IconAlignment.end,
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                  label: const Text('View details'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.accent,
-                    visualDensity: VisualDensity.compact,
+                    ],
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                const Icon(Icons.arrow_forward_ios_rounded, size: 18),
+              ],
+            ),
           ),
         ),
       ),
@@ -346,28 +291,16 @@ class _ExpandableInsightTile extends StatelessWidget {
   }
 }
 
-class _InsightReading extends StatelessWidget {
-  const _InsightReading({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: TextStyle(color: AppColors.muted, fontSize: 10)),
-      const SizedBox(height: 4),
-      Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
-    ],
-  );
-}
-
 class _StatusCard extends StatelessWidget {
-  const _StatusCard({required this.title, required this.subtitle});
+  const _StatusCard({
+    required this.title,
+    required this.subtitle,
+    this.statusColor = AppColors.accent,
+  });
 
   final String title;
   final String subtitle;
+  final Color statusColor;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -382,7 +315,7 @@ class _StatusCard extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.circle, color: AppColors.accent, size: 7),
+            Icon(Icons.circle, color: statusColor, size: 7),
             const SizedBox(width: 5),
             Text(
               title,
